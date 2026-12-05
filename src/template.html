@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Surface Lab · Masks, Line Textures, Dot Maps & Freehand Patterns</title>
+<style>
+:root{--bg:#f4f3f8;--panel:#fff;--ink:#1d1b26;--mut:#6c6880;--line:#e3e0ec;--acc:#6b4bff;--acc2:#efeaff;--accInk:#fff;--warn:#b45309;--bad:#c02646;--ok:#0f7b4f;--cv:#1c1f2b;--sh:0 1px 2px rgba(20,10,60,.06),0 4px 16px rgba(20,10,60,.06);--r:12px;--f:13px}
+[data-theme=dark]{--bg:#121119;--panel:#1b1a24;--ink:#ecebf3;--mut:#9a96ad;--line:#2d2b3a;--acc:#8d74ff;--acc2:#2a2442;--cv:#0b0b10;--sh:0 1px 2px rgba(0,0,0,.4)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:var(--f)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 11px}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+button.soft{background:var(--acc2);border-color:transparent;color:var(--acc);font-weight:600}
+button.ghost{border-color:transparent;background:transparent}button.icon{padding:5px 8px;min-width:30px}
+button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+select,input[type=text],input[type=number],input[type=search],input[type=email],textarea{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 8px;width:100%}
+input[type=number]{width:74px;padding:3px 6px}input[type=color]{width:42px;height:28px;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--panel)}
+input[type=range]{width:100%;accent-color:var(--acc)}input[type=checkbox]{accent-color:var(--acc)}
+label{display:block}.row{display:flex;gap:8px;align-items:center}.row.wrap{flex-wrap:wrap}.grow{flex:1}.mut{color:var(--mut)}.small{font-size:12px}.hide{display:none!important}
+h1,h2,h3,h4{margin:0}.kick{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--acc);text-transform:uppercase}
+.view{display:none}.view.act{display:block}
+/* ---------- studio ---------- */
+#studio.act{display:flex;flex-direction:column;height:100vh}
+.top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;text-decoration:none;color:var(--ink)}.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--acc),#28c2ff);display:grid;place-items:center;color:#fff;font-size:15px}
+.steps{display:flex;gap:2px;background:var(--bg);border-radius:11px;padding:3px;margin:0 auto}.steps button{border:none;background:transparent;font-weight:600;color:var(--mut)}.steps button.on{background:var(--panel);color:var(--acc);box-shadow:var(--sh)}
+.bar2{display:flex;align-items:center;gap:6px;padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:#c7a020;display:inline-block}.dot.saved{background:var(--ok)}
+.work{flex:1;display:flex;min-height:0}
+aside{background:var(--panel);overflow:auto;padding:14px}#layersPanel{width:250px;flex:none}#props{width:340px;flex:none}
+.split{width:5px;cursor:col-resize;flex:none;background:transparent}.split:hover{background:var(--acc2)}
+#center{flex:1;display:flex;flex-direction:column;min-width:0;padding:10px}
+#viewport{position:relative;flex:1;background:var(--cv);border-radius:var(--r);overflow:hidden;touch-action:none}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}#cv{display:block;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#viewport.pan{cursor:grab}#viewport.pan.drag{cursor:grabbing}#viewport.cross{cursor:crosshair}#viewport.none{cursor:none}
+.float{position:absolute;background:var(--panel);border-radius:10px;box-shadow:var(--sh);padding:6px;display:flex;gap:4px;align-items:center;z-index:3}
+.pvt{left:10px;top:10px;flex-direction:column;align-items:stretch;gap:2px;font-size:12px}.pvt label{display:flex;gap:6px;align-items:center;padding:2px 6px;border-radius:6px}.pvt label:hover{background:var(--bg)}
+.zoom{right:10px;top:10px;font-size:12px}.zoom button{padding:3px 8px;border:none}
+.toolbar{left:50%;bottom:10px;transform:translateX(-50%);max-width:calc(100% - 20px);overflow-x:auto}.toolbar button{border:none;padding:5px 7px;display:grid;place-items:center;min-width:34px}.toolbar button.on{background:var(--acc2);color:var(--acc)}
+.toolbar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tsep{width:1px;height:22px;background:var(--line);margin:0 3px;flex:none}
+#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#d9d6e6;z-index:2}#drop .box{border:1.5px dashed #4b4864;border-radius:16px;padding:34px 40px;max-width:420px;background:rgba(255,255,255,.02)}
+#drop.over .box{border-color:var(--acc);background:rgba(107,75,255,.08)}#drop h2{font-size:22px;margin:6px 0}
+.under{display:flex;gap:10px;align-items:flex-start;padding:8px 2px 0;flex-wrap:wrap}.hint{font-size:12px;color:var(--mut);width:100%;text-align:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.crop{flex:1;min-width:260px}.statusline{flex:1;min-width:200px;font-size:12px}
+/* layers */
+.lhead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}.badge{background:var(--bg);border-radius:7px;padding:1px 8px;font-weight:700}
+.lbtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}.lbtns button{font-size:12px;padding:6px}.lbtns .full{grid-column:1/-1}
+#layerList{min-height:80px;display:flex;flex-direction:column;gap:3px;margin:8px 0}
+.lrow{display:flex;align-items:center;gap:5px;padding:6px 6px;border:1px solid var(--line);border-radius:9px;cursor:pointer;user-select:none;font-size:12.5px}
+.lrow.act{border-color:var(--acc);background:var(--acc2)}.lrow.child{margin-left:16px}.lrow.hidden .lname{opacity:.45}.lrow .lname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow button{border:none;background:transparent;padding:1px 4px;font-size:13px;color:var(--mut)}.lrow .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.lrow.dragover{border-top:2px solid var(--acc)}
+details.help{margin-top:8px;font-size:12px;color:var(--mut)}details.help summary{cursor:pointer;color:var(--ink);font-weight:600}
+/* props */
+.sec{display:none}.sec.act{display:block}.sec h2{font-size:20px;margin:2px 0 2px}.sec>p{margin:0 0 12px;color:var(--mut)}
+.ctl{margin:10px 0}.ctl .lab{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600;font-size:12.5px;margin-bottom:3px}.ctl .lab .v{display:flex;align-items:center;gap:4px;font-weight:500;color:var(--mut)}
+.note{font-size:12px;color:var(--mut);background:var(--bg);border-radius:9px;padding:8px 10px;margin:8px 0}.note.warn{color:var(--warn)}
+.tabs{display:flex;gap:2px;background:var(--bg);border-radius:10px;padding:3px;margin:10px 0}.tabs button{flex:1;border:none;background:transparent;font-weight:600;color:var(--mut);padding:6px 4px;font-size:12.5px}.tabs button.on{background:var(--panel);color:var(--acc);box-shadow:var(--sh)}
+.grp{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.grp>.gt{font-weight:700;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:12.5px}.chk input{margin-top:2px}
+.seg{display:flex;gap:4px}.seg button{flex:1;font-size:12px;padding:5px}
+.fhgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.fhgrid button{font-size:11.5px;padding:6px 3px;line-height:1.15}
+.checks{list-style:none;padding:0;margin:6px 0;font-size:12.5px}.checks li{padding:3px 0 3px 22px;position:relative}.checks li:before{position:absolute;left:0;font-weight:700}
+.checks li.ok:before{content:"✓";color:var(--ok)}.checks li.warn:before{content:"!";color:var(--warn);left:5px}.checks li.bad:before{content:"✕";color:var(--bad)}
+.patbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,8,25,.5);display:none;place-items:center;z-index:50;padding:20px}.modal.act{display:grid}
+.mbox{background:var(--panel);border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.patgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin:8px 0 16px}.patgrid button{padding:6px;display:flex;flex-direction:column;gap:4px;align-items:stretch;font-size:12px;text-align:left}
+.patgrid canvas{width:100%;border-radius:6px;background:#fff;border:1px solid var(--line)}.patgrid button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc2)}
+.kbd{display:grid;grid-template-columns:170px 1fr;gap:6px 14px;font-size:13px}kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font:12px ui-monospace,monospace}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:60;align-items:center}
+.toast{background:#22202e;color:#fff;padding:9px 14px;border-radius:10px;box-shadow:var(--sh);font-size:13px;max-width:520px}.toast.bad{background:var(--bad)}
+.busy{position:fixed;inset:0;background:rgba(10,8,25,.45);display:none;place-items:center;z-index:70;color:#fff;font-weight:600}.busy.act{display:grid}
+.foot{display:flex;gap:14px;justify-content:center;padding:6px;font-size:11.5px;color:var(--mut);background:var(--panel);border-top:1px solid var(--line)}
+/* ---------- landing ---------- */
+#home .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+#home header{display:flex;align-items:center;gap:18px;padding:16px 0}#home header nav{margin-left:auto;display:flex;gap:18px;align-items:center}#home header nav a{color:var(--ink);text-decoration:none;font-weight:600}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:50px 0 40px}.hero h1{font-size:46px;line-height:1.05;letter-spacing:-.02em;margin:10px 0 16px}.hero p{font-size:17px;color:var(--mut);max-width:520px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.badges span{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600}
+.cta{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.cta button,.cta a.btn{font-size:15px;padding:11px 20px;border-radius:11px}
+a.btn{display:inline-block;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#heroCanvas{width:100%;aspect-ratio:63.5/88;border-radius:18px;box-shadow:0 30px 60px rgba(40,20,120,.25);background:#111}
+.cards3{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0 50px}.fcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}.fcard h3{margin:8px 0 6px}.fcard p{margin:0;color:var(--mut)}
+.steps4{counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.steps4 div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.steps4 div:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;margin-bottom:8px}
+.lsec{padding:30px 0}.lsec h2{font-size:30px;letter-spacing:-.01em;margin:6px 0 4px}
+/* ---------- holo showcase (effect adapted from Astaroth808/Card-Effecta, public domain) ---------- */
+.fxband{background:radial-gradient(1200px 500px at 70% 0%,#3a2f6b 0%,transparent 60%),#1c1a2b;color:#f1eefc;padding:64px 0 70px;margin:10px 0 30px;overflow:hidden}
+.fxband .kick{color:#b7a8ff}.fxband h2{font-size:30px;letter-spacing:-.01em;margin:6px 0 6px}.fxband .lead{color:#b9b4cf;max-width:640px;margin:0 0 26px;font-size:15.5px}.fxband a{color:#c9bdff}
+.fxrow{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px 0 46px}
+.fxop{font-size:38px;font-weight:300;color:#8f88b3}
+.fxgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 22px;max-width:860px;margin:0 auto}
+.fxnote{text-align:center;color:#8f88b3;font-size:12.5px;margin:-30px 0 44px}
+.fxitem{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}.fxitem figcaption{text-align:center;font-size:13px;color:#b9b4cf;max-width:240px}.fxitem figcaption b{display:block;color:#fff;font-size:15px;margin-bottom:2px}
+.hcard{--px:50%;--py:50%;--rx:0deg;--ry:0deg;--d:0s;position:relative;width:210px;aspect-ratio:63.5/88;border-radius:10px;overflow:hidden;flex:none;
+ background:#211799 var(--art) center/cover no-repeat;isolation:isolate;touch-action:pan-y;cursor:crosshair;
+ box-shadow:-3px -3px 3px 0 rgba(38,230,247,.6),3px 3px 3px 0 rgba(247,89,228,.6),0 0 6px 2px rgba(255,231,89,.6),0 35px 25px -15px rgba(0,0,0,.5);
+ transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.hcard.active{transition:transform .08s linear;box-shadow:-4px -4px 6px 0 rgba(38,230,247,.75),4px 4px 6px 0 rgba(247,89,228,.75),0 0 12px 3px rgba(255,231,89,.6),0 40px 30px -15px rgba(0,0,0,.55)}
+.hcard.small{width:128px;border-radius:7px;box-shadow:0 0 1px 1px rgba(255,255,255,.4),0 25px 15px -10px rgba(0,0,0,.5)}.hcard.big{width:250px}
+.hcard.noart{background:#2a2545}.hcard.hero{width:100%;border-radius:18px}
+.hc-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hc-grad{background-image:linear-gradient(115deg,transparent 0%,rgb(0,231,255) 30%,rgb(255,0,231) 70%,transparent 100%);background-repeat:no-repeat;background-size:300% 300%;background-position:var(--px) var(--py);mix-blend-mode:color-dodge;opacity:.2;z-index:1;animation:holoGradient 15s ease infinite var(--d)}
+.hc-grad.rainbow{background-image:linear-gradient(115deg,transparent 18%,#ff2a8a 34%,#ffcf3a 44%,#3dffa8 54%,#38c8ff 64%,#a55bff 72%,transparent 86%)}
+.hc-spark{background-image:var(--spark);background-position:center;background-size:180%;mix-blend-mode:color-dodge;z-index:2;animation:holoSparkle 20s ease infinite var(--d)}
+.hcard.active .hc-grad{opacity:1;animation:none;transition:none;background-image:linear-gradient(115deg,transparent 0%,transparent 25%,rgba(0,231,255,.7) 45%,rgba(255,0,231,.7) 55%,transparent 70%,transparent 100%)}
+.hcard.active .hc-grad.rainbow{background-image:linear-gradient(115deg,transparent 22%,rgba(255,42,138,.85) 38%,rgba(255,207,58,.85) 46%,rgba(61,255,168,.85) 53%,rgba(56,200,255,.85) 60%,transparent 74%)}
+.hcard.active .hc-spark{animation:none;opacity:1;background-position:calc(100% - var(--px)) calc(100% - var(--py))}
+.hcard.sparkle .hc-spark{background-size:120%;filter:brightness(1.35)}
+.hcard.small .hc-grad,.hcard.small .hc-spark{animation:none;opacity:1}.hcard.small.solo .hc-grad{background-position:center}
+.hc-tag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;background:rgba(15,12,30,.72);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.hcard.hero .hc-tag{display:none}
+@keyframes holoSparkle{0%{opacity:0}12%{opacity:1}70%{opacity:.5}95%{opacity:.2}}
+@keyframes holoGradient{3%{opacity:0}5%{background-position:0% 0%}7%{opacity:.5}9%{background-position:100% 100%}11%{opacity:0}50%{opacity:0;background-position:100% 100%}55%{opacity:.3}70%{opacity:0;background-position:0% 0%}}
+@media (prefers-reduced-motion:reduce){.hc-grad,.hc-spark{animation:none!important}.hcard{transition:none!important;transform:none!important}}
+@media (max-width:760px){.fxgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.hcard.small{width:64px;border-radius:5px}.hcard.small .hc-tag{font-size:9px;padding:1px 5px;bottom:4px}.fxrow{gap:6px}.fxop{font-size:20px}.hcard.big{width:220px;margin-top:8px}.fxrow .hcard.big{flex-basis:100%;max-width:220px}.hcard{width:100%;max-width:170px}.fxitem figcaption{font-size:12px}#home header nav a{display:none}.hero h1{font-size:36px}}
+.hitem{display:flex;justify-content:space-between;gap:6px;width:100%;border:none;background:transparent;text-align:left;font-size:12px;padding:4px 6px;border-radius:6px}.hitem:hover{background:var(--bg)}.hitem.on{background:var(--acc2);color:var(--acc);font-weight:600}.hitem.future{opacity:.5}
+#histList{max-height:180px;overflow:auto;margin-top:4px}
+#cropHint{font-size:12px;color:var(--acc);margin-top:6px}#cropHint:empty{display:none}#cropHint button{padding:2px 8px;font-size:12px}
+.seg button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}.faq summary{cursor:pointer;font-weight:600;font-size:15px}.faq details p{margin:8px 0 2px;color:var(--mut)}
+.news{list-style:none;padding:0;margin:14px 0}.news li{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.news b{display:block}.news .when{color:var(--mut);font-size:13px}
+.ctaband{background:linear-gradient(120deg,var(--acc),#28a8ff);color:#fff;border-radius:22px;padding:38px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:30px 0}.ctaband h2{color:#fff;margin:0}.ctaband p{margin:6px 0 0;opacity:.9}.ctaband button{background:#fff;color:var(--acc);border:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:11px}
+.foot a{color:var(--acc);text-decoration:none}.foot a:hover{text-decoration:underline}
+.legal{font-size:11.5px;color:var(--mut);max-width:820px;margin:0 auto;text-align:center;line-height:1.5}
+@media (max-width:600px){.news li{grid-template-columns:1fr;gap:2px}}
+@media (max-width:900px){.hero{grid-template-columns:1fr}.cards3,.steps4{grid-template-columns:1fr 1fr}#layersPanel{width:200px}#props{width:290px}}
+</style>
+</head>
+<body>
+<!-- ================= LANDING ================= -->
+<div id="home" class="view">
+ <div class="wrap">
+  <header><a class="brand" href="#home"><span class="logo">◈</span><span class="appname">Card Surface Lab</span></a>
+   <nav><a href="#effects">Effects</a><a href="#quick">Quick start</a><a href="#faq">FAQ</a><a href="#news">What's new</a><button class="icon ghost" id="themeBtn2" title="Toggle dark mode">☾</button><button class="pri" data-go="studio">Open studio</button></nav></header>
+  <section class="hero">
+   <div>
+    <div class="kick">Print-first texture workspace</div>
+    <h1>Mask it. Pattern it. Draw it. Print it.</h1>
+    <p>Build editable masks over trading-card art, fill them with line textures, dot maps or your own freehand patterns, then export aligned 1200&nbsp;DPI PNG layers for UV printing.</p>
+    <div class="cta"><button class="pri" data-go="studio">Open the studio</button><a class="btn" href="#quick">See the workflow</a></div>
+    <div class="badges"><span>Free · no account</span><span>No watermark</span><span>1200 DPI PNG layers</span><span>Art never leaves your browser</span><span>Works offline</span></div>
+   </div>
+   <canvas id="heroCanvas" width="635" height="880"></canvas>
+  </section>
+ </div>
+ <section class="fxband" id="effects"><div class="wrap">
+  <div class="kick">Card effects</div><h2>What a texture layer can turn into</h2>
+  <p class="lead">Move your pointer, or drag a finger, across any card. Each effect starts as a mask or pattern you can build in the studio, then prints as a foil, holo or varnish layer.</p>
+  <div class="fxrow" id="fxBreak"></div>
+  <p class="fxnote">Card art, plus a rainbow gradient and a sparkle layer, both blended with color-dodge, makes the holo.</p>
+  <div class="fxgrid" id="fxGrid"></div>
+  <p class="small" style="margin-top:34px;color:#8f88b3">Holo shine adapted from <a href="https://github.com/Astaroth808/Card-Effecta">Card-Effecta</a> (public domain). On-screen previews only: real foil depends on your printer and stock.</p>
+ </div></section>
+ <div class="wrap">
+  <section class="lsec">
+   <div class="kick">How it works</div><h2>A print-first workflow</h2>
+   <div class="cards3">
+    <div class="fcard"><div class="kick">01 · Mask</div><h3>Select regions</h3><p>Eleven selection tools, from Magic Wand and Smart Box to editable pen anchors. Import aligned art or print masks as extra layers.</p></div>
+    <div class="fcard"><div class="kick">02 · Design</div><h3>Generate texture</h3><p>33 vector line patterns, brightness-driven Dot Maps with six dither methods, and per-layer colour control.</p></div>
+    <div class="fcard" id="freehand"><div class="kick">02b · Freehand</div><h3>Draw your own</h3><p>Pattern brushes, stipple spray, contour echoes, spirographs, flow-field guides, pattern patches and symmetry drawing.</p></div>
+    <div class="fcard"><div class="kick">03 · Export</div><h3>Aligned PNGs</h3><p>Every visible layer exports as a transparent 1200 DPI PNG on one shared frame, with optional edge-pixel bleed.</p></div>
+   </div>
+  </section>
+  <section class="lsec" id="quick">
+   <div class="kick">Quick start</div><h2>Four steps to a print-ready texture</h2>
+   <div class="steps4"><div><b>Upload</b><br><span class="mut">Drop PNG, JPEG or WebP card art. The original stays untouched.</span></div><div><b>Choose a region</b><br><span class="mut">Click with Magic Wand, drag a Smart Box, or use Full-card layer.</span></div><div><b>Design</b><br><span class="mut">Pick a pattern or draw freehand. Adjust size, spacing and shading.</span></div><div><b>Save &amp; export</b><br><span class="mut">Save the editable project file, then download aligned PNG layers.</span></div></div>
+   <div class="note"><b>Before you print:</b> run a small test print first. Check transparency, alignment, ink and varnish settings on your own printer and card stock. This tool prepares layers; it does not control printers or guarantee ink height.</div>
+  </section>
+  <section class="lsec" id="privacy">
+   <div class="kick">Privacy</div><h2>Your art stays on your device</h2>
+   <p class="mut" style="max-width:700px">Everything runs in your browser. Nothing is uploaded. Optional local recovery keeps a draft in this browser's storage; download a project file for a real backup.</p>
+  </section>
+  <section class="lsec faq" id="faq">
+   <div class="kick">FAQ</div><h2>Common questions</h2>
+   <details><summary>Is it free? Do I need an account?</summary><p>Yes, and no. Open the studio and start: no sign-up, no watermark, no paid exports.</p></details>
+   <details><summary>Does my artwork get uploaded anywhere?</summary><p>No. Images are processed in your browser and never leave your device. Local recovery keeps a draft in this browser only; save a project file for a real backup.</p></details>
+   <details><summary>Which printers is it for?</summary><p>Any printer that takes aligned PNG layers or PDFs. Texture layers are made for UV printers with white ink and gloss varnish (presets cover the eufyMake E1 and xTool O1 as starting points). Print sheets with cut guides suit home inkjet and laser printing and Silhouette-style print-and-cut.</p></details>
+   <details><summary>How do I print several cards on one page?</summary><p>In Export, switch to Print sheet. Pick a page size, press Auto-fit, choose cut guides and registration marks, and download a PDF, per-layer PNG sheets and an SVG cut template.</p></details>
+   <details><summary>My artwork already has bleed. What do I do?</summary><p>The studio checks the proportions when you load art and suggests the bleed it finds. Press Trim detected bleed under the canvas before you start masking.</p></details>
+   <details><summary>Does it work on a phone or tablet?</summary><p>It runs in modern mobile browsers and supports finger and pen drawing, but detailed masking is more comfortable on a computer with a mouse or stylus.</p></details>
+   <details><summary>Can I make cards for tournament play, or copies of real cards?</summary><p>No. This is for original artwork, custom projects, playtesting and personal collections. Don't use it to reproduce or counterfeit cards, or artwork you don't have the rights to.</p></details>
+  </section>
+  <section class="lsec" id="news">
+   <div class="kick">What's new</div><h2>Changelog</h2>
+   <ul class="news">
+    <li><span class="when">Dec 4, 2026<br>v1.2</span><div><b>Print sheets and presets</b>Print sheets with PDF, per-layer PNG and SVG cut templates, cut guides and registration marks. Bleed detection, card-size presets with mm/in, texture presets, saved defaults, a clickable history panel, FAQ and dark landing page.</div></li>
+    <li><span class="when">Dec 4, 2026<br>v1.1</span><div><b>Holo card effects showcase</b>Interactive holo, sparkle, reverse-holo and pattern-foil previews, adapted from Card-Effecta.</div></li>
+    <li><span class="when">Dec 4, 2026<br>v1.0</span><div><b>First release</b>Eleven mask tools, 33 line patterns, Dot Map dithering, 14 freehand pattern tools with symmetry, layer folders and merges, and aligned 1200 DPI exports.</div></li>
+   </ul>
+  </section>
+  <div class="ctaband"><div><h2>Ready to texture your next card?</h2><p>Drop in your art and export print-ready layers in minutes.</p></div><button data-go="studio">Open the studio</button></div>
+  <footer class="foot" style="background:none;border:none;padding:20px 0 6px;flex-wrap:wrap"><span class="appname">Card Surface Lab</span><a href="#effects">Effects</a><a href="#faq">FAQ</a><a href="#news">What's new</a><a href="#studio">Studio</a></footer>
+  <p class="legal" style="padding-bottom:30px">Card Surface Lab is an independent tool and is not affiliated with, endorsed by or sponsored by Wizards of the Coast, The Pokémon Company, Nintendo, Konami, Bandai or any other card publisher. All trademarks belong to their respective owners. Use it for original artwork, custom projects and playtesting only. Do not use it to reproduce or counterfeit cards, or to print artwork you don't have the rights to.</p>
+ </div>
+</div>
+
+<!-- ================= STUDIO ================= -->
+<div id="studio" class="view">
+ <header class="top">
+  <a class="brand" href="#home"><span class="logo">◈</span><span class="appname">Card Surface Lab</span></a>
+  <nav class="steps" id="steps"><button data-step="mask" class="on">1 · Mask</button><button data-step="design">2 · Design</button><button data-step="export">3 · Export</button></nav>
+  <div class="row"><button class="icon" id="undoBtn" title="Undo (Ctrl/Cmd+Z)">↶</button><button class="icon" id="redoBtn" title="Redo (Ctrl/Cmd+Shift+Z)">↷</button></div>
+ </header>
+ <div class="bar2">
+  <span class="dot" id="saveDot"></span><span class="small mut" id="projName">Local workspace</span><span class="small mut" id="saveState">· No changes</span>
+  <span class="grow"></span>
+  <button class="icon ghost" id="backupsBtn" title="Project backups">⟲</button>
+  <button class="icon ghost" id="feedbackBtn" title="Report a bug or suggest an improvement">✉</button>
+  <button class="icon ghost" id="helpBtn" title="Keyboard shortcuts and gestures (?)">?</button>
+  <button id="importArtBtn">Import artwork</button><button id="openBtn">Open</button><button id="saveBtn">Save</button>
+  <button class="icon" id="themeBtn" title="Toggle dark mode">☾</button>
+ </div>
+ <div class="work">
+  <aside id="layersPanel">
+   <div class="lhead"><div><div class="kick">Your artwork</div><h3>Layers</h3><div class="small mut">Visible layers export</div></div><span class="badge" id="layerCount">0</span></div>
+   <div class="row"><select id="importMode" title="How imported aligned images are read"><option value="artwork">Artwork</option><option value="alpha">Mask / texture: alpha</option><option value="dark">Mask / texture: dark marks</option><option value="light">Mask / texture: light marks</option></select></div>
+   <div class="lbtns">
+    <button class="full" id="importLayersBtn" title="Choose aligned images that match the original or trimmed size">⧉ Import layers</button>
+    <button class="full soft" id="fullCardBtn" title="Create a separate full-card layer without changing other layers">＋ Full-card layer</button>
+    <button id="groupBtn" title="Group selected unlocked layers (Ctrl/Cmd+G)">Group</button><button id="ungroupBtn" title="Remove the selected folder, keeping its layers">Ungroup</button>
+    <button id="mergeBtn" title="Combine selected layers into one editable mask (Ctrl/Cmd+E)">Merge masks</button><button id="mergeKeepBtn" title="Combine selected layers into one layer that keeps every layer's texture">Merge + keep</button>
+   </div>
+   <div id="layerList"><div class="small mut" id="layerEmpty">Your layers appear here after you upload artwork.</div></div>
+   <div class="lrow" id="origRow"><span class="lname">Original artwork</span><button id="origEye" title="Show / hide original artwork (also controls its export)">👁</button></div>
+   <div class="small mut" style="margin:8px 0 4px" id="selCount">0 selected</div>
+   <div class="lbtns"><button id="selAllBtn" title="Select all layers (Ctrl/Cmd+A)">Select all</button><button id="deselBtn" title="Deselect layers without deleting any">Clear</button>
+    <button id="upBtn" title="Move selected layer up">↑ Up</button><button id="downBtn" title="Move selected layer down">↓ Down</button>
+    <button id="dupBtn" title="Duplicate selected layer or group">Duplicate</button><button id="delBtn" title="Delete selected layer or folder">Delete</button></div>
+   <details class="help" open><summary>History</summary><div id="histList"></div></details>
+   <details class="help"><summary>Working with layers</summary>Click to choose the working layer. Use checkboxes, Shift-click or Ctrl/Cmd-click to select several. Double-click a name to rename. The eye controls export; the lock protects a layer from edits. Merge masks joins selections; Merge + keep combines layers but keeps each one's texture; Group creates a folder whose effects cover all its children.</details>
+  </aside>
+  <div class="split" data-side="left"></div>
+  <main id="center">
+   <div id="viewport" class="cross">
+    <div id="stage"><canvas id="cv" width="10" height="10"></canvas></div>
+    <canvas id="ov"></canvas>
+    <div id="drop"><div class="box"><div style="font-size:30px">＋</div><div class="kick" style="color:#a99cff">Your canvas is ready</div><h2>Start with your artwork.</h2><p class="small" style="color:#aaa6bf">Drop a card image here or browse. Your original stays untouched for full-resolution export.</p><button class="pri" id="chooseArtBtn">Choose artwork</button><div class="small" style="margin-top:8px;color:#8c88a3">PNG · JPEG · WebP · up to 50 MP</div><div style="margin-top:10px"><button class="ghost small" id="demoBtn" style="color:#bdb6ff">or try a sample card</button></div></div></div>
+    <div class="float pvt" id="pvToggles"><span class="kick" style="padding:0 6px">Preview</span>
+     <label><input type="checkbox" id="pvOrig" checked> Original</label><label><input type="checkbox" id="pvEdit" checked> Edited artwork</label>
+     <label><input type="checkbox" id="pvLines" checked> Lines</label><label><input type="checkbox" id="pvFh" checked> Freehand</label><label><input type="checkbox" id="pvDots" checked> Dot Map</label>
+     <label><input type="checkbox" id="pvMask" checked> Mask overlay</label><label title="Preview only: black background behind the card"><input type="checkbox" id="pvBlack"> Black canvas</label></div>
+    <div class="float zoom"><button id="handBtn" title="Hand tool (H, or hold Space and drag)">Hand</button><button id="zOut" title="Zoom out">−</button><span id="zLbl">Fit</span><button id="zIn" title="Zoom in">+</button><button id="z100" title="1:1 = one image pixel per screen pixel">100%</button><button id="zFit" title="Fit the artwork (F)">Fit</button></div>
+    <div class="float toolbar" id="toolbar"></div>
+   </div>
+   <div class="under">
+    <div class="hint" id="hint">Scroll to zoom · Space + drag to pan · F to fit</div>
+    <div class="card crop" id="cropBox"><div class="row"><b>Artwork crop</b><span class="small mut grow" id="cropState">Your original artwork is preserved.</span></div>
+     <div class="row" style="margin-top:6px"><label class="row small">Bleed / edge (mm) <input type="number" id="cropMM" value="3" min="0" max="10" step="0.1"></label><button id="cropBtn" title="Trim bleed equally on all edges; the original stays available">Trim bleed</button><button id="cropReset" title="Restore the complete imported artwork">Restore</button></div><div id="cropHint"></div></div>
+    <div class="card statusline" id="statusLine"><b id="statusMain">Upload a card to start</b><div class="mut" id="statusSub">No artwork loaded</div></div>
+   </div>
+  </main>
+  <div class="split" data-side="right"></div>
+  <aside id="props">
+   <!-- MASK -->
+   <section class="sec act" id="sec-mask">
+    <div class="kick">01 / Select</div><h2>Mask</h2><p>Select what you want to texture. Everything stays editable.</p>
+    <label class="ctl"><div class="lab">Layer content</div><select id="layerContent"><option value="artwork">Artwork</option><option value="mask" selected>Print mask</option></select></label>
+    <label class="ctl"><div class="lab">Mask tool</div><select id="toolSel"></select></label>
+    <div class="note" id="toolHelp"></div>
+    <div class="card row" style="margin:8px 0"><div class="grow"><div class="small mut">Working layer</div><b id="workLayer">First selection creates Layer 1</b></div><button class="pri" id="newLayerBtn">＋ New layer</button></div>
+    <label class="chk"><input type="checkbox" id="selOutside"> <span>Select outside next shape</span></label>
+    <button id="invertBtn" style="width:100%" title="Swap selected and unselected pixels on the active layer">Invert selection</button>
+    <details class="help" open><summary>Refine edge</summary>
+     <div class="ctl"><div class="lab">Amount <span class="v"><input type="number" id="refAmt" value="1" min="1" max="50" step="1"> px</span></div><input type="range" id="refAmtR" min="1" max="50" value="1"></div>
+     <div class="seg"><button data-refine="grow" title="Make the selection bigger (never spreads onto transparent areas)">Grow</button><button data-refine="shrink" title="Make the selection smaller">Shrink</button><button data-refine="smooth" title="Round off jagged edges">Smooth</button></div>
+     <div class="seg" style="margin-top:4px"><button data-refine="holes" title="Fill small gaps fully enclosed by the selection">Fill holes</button><button data-refine="specks" title="Remove small stray selected spots">Remove specks</button></div>
+    </details>
+    <div class="seg" style="margin-top:10px"><button id="copyMaskBtn" title="Copy the current mask (Ctrl/Cmd+C)">Copy mask</button><button id="pasteMaskBtn" title="Add the copied mask to the working layer (Ctrl/Cmd+V)">Paste mask</button></div>
+    <div id="opt-wand" class="toolopt grp"><div class="gt">Magic Wand</div>
+     <div class="ctl"><div class="lab">Color sensitivity <span class="v"><input type="number" id="wandTol" value="38" min="0" max="100"></span></div><input type="range" id="wandTolR" min="0" max="100" value="38"><div class="small mut">Lower = more precise. Higher = more colors.</div></div>
+     <label class="chk"><input type="checkbox" id="wandAll"> <span>Also select separate areas of the same color, not just the one you click</span></label></div>
+    <div id="opt-snap" class="toolopt"><label class="chk"><input type="checkbox" id="snapEdge" checked> <span>Snap points to a strong nearby edge (within 5 px). Turn off for soft or artistic edges.</span></label></div>
+    <div id="opt-colorRange" class="toolopt grp"><div class="gt">Color Range</div><p class="small mut">Click a color on the card to select every matching pixel, including separate areas. Preview, then apply.</p>
+     <div class="row"><span class="grow">Selected color</span><input type="color" id="crColor" value="#ff0000"></div>
+     <div class="ctl"><div class="lab">Color similarity <span class="v"><input type="number" id="crSim" value="12" min="0" max="100"> %</span></div><input type="range" id="crSimR" min="0" max="100" value="12"><div class="small mut">0% matches only the exact color.</div></div>
+     <label class="ctl"><div class="lab">Apply mask as</div><select id="crMode"><option value="replace">Replace current mask</option><option value="add">Add to current mask</option><option value="subtract">Subtract from current mask</option></select></label>
+     <button class="pri" id="crApply" style="width:100%">Apply color mask</button><div class="small mut" id="crInfo">Click artwork or choose a color to preview matches.</div></div>
+    <div id="opt-brush" class="toolopt grp"><div class="ctl"><div class="lab">Brush size <span class="v"><input type="number" id="brushSize" value="26" min="1" max="400"> px</span></div><input type="range" id="brushSizeR" min="1" max="400" value="26"></div></div>
+    <div id="opt-tone" class="toolopt grp"><div class="gt">Tone Mask</div><p class="small mut">Select by the original image's brightness. Preview the blue mask before applying.</p>
+     <label class="ctl"><div class="lab">Tonal region</div><select id="toneRegion"><option value="shadows">Shadows</option><option value="midtones">Midtones</option><option value="highlights">Highlights</option><option value="custom">Custom range</option></select></label>
+     <div class="ctl"><div class="lab">Darkest included <span class="v"><input type="number" id="toneLo" value="0" min="0" max="100"> %</span></div><input type="range" id="toneLoR" min="0" max="100" value="0"></div>
+     <div class="ctl"><div class="lab">Brightest included <span class="v"><input type="number" id="toneHi" value="33" min="0" max="100"> %</span></div><input type="range" id="toneHiR" min="0" max="100" value="33"></div>
+     <div class="ctl"><div class="lab">Noise smoothing <span class="v"><input type="number" id="toneSm" value="0" min="0" max="100"> %</span></div><input type="range" id="toneSmR" min="0" max="100" value="0"></div>
+     <label class="chk"><input type="checkbox" id="toneInv"> <span>Invert selected tones</span></label>
+     <label class="ctl"><div class="lab">Apply mask as</div><select id="toneMode"><option value="replace">Replace current mask</option><option value="add">Add to current mask</option><option value="subtract">Subtract from current mask</option></select></label>
+     <button class="pri" id="toneApply" style="width:100%">Apply tone mask</button></div>
+    <div id="opt-shape" class="toolopt row" style="margin-top:10px"><button class="pri grow" id="finishBtn">Finish selection (Enter)</button><button class="grow" id="cancelBtn">Cancel (Esc)</button></div>
+    <details class="help"><summary>Selection shortcuts</summary>Rectangle / Circle: drag, then drag the four anchors to reshape. Lasso Pen: click to place anchors or press and drag to trace; click the first anchor or press Enter to close, then drag anchors to refine. <kbd>Shift</kbd> adds, <kbd>Alt/Option</kbd> subtracts, <kbd>Enter</kbd> finishes, <kbd>Esc</kbd> cancels. <kbd>Ctrl/Cmd+C</kbd> / <kbd>V</kbd> copy and paste masks inside the editor.</details>
+   </section>
+   <!-- DESIGN -->
+   <section class="sec" id="sec-design">
+    <div class="kick">02 / Create</div><h2>Design</h2><p>Shape the texture on your selected layer.</p>
+    <label class="ctl"><div class="lab">Layer or group name</div><input type="text" id="layerName" placeholder="Choose a layer first"></label>
+    <div id="groupNote" class="hide"><div class="note"><b>Master folder effects.</b> Lines, Dot Map, Freehand and Color here are non-destructive overlays on the combined area of the folder's layers. Nothing is flattened.</div><button id="pushGroupBtn" style="width:100%">Apply these folder settings to child layers</button><div class="small mut" style="margin-top:4px">Copying skips locked layers and clears the folder's overlay so effects don't print twice. Undo restores it.</div></div>
+    <div id="compNote" class="note hide">This is a merged layer that keeps each original layer's texture. Its parts are read-only; duplicate the source layers before merging if you want to keep editing them.</div>
+    <details class="help"><summary>UV printer detail</summary>
+     <label class="ctl"><div class="lab">Target UV printer</div><select id="printerSel"><option value="custom">Custom / uncalibrated</option><option value="eufy-e1">eufyMake E1 · 1440 DPI</option><option value="xtool-o1">xTool O1 Omni · 720 × 1440 DPI</option></select></label>
+     <button id="printerApply" style="width:100%">Apply Lines starting detail</button><div class="small mut" id="printerNote">No device assumptions. Run a print test to find reliable minimum feature sizes. Exports stay at your chosen DPI.</div></details>
+    <div id="presetBox" class="ctl"></div>
+    <div class="tabs" id="fxTabs"><button data-tab="lines" class="on">Lines</button><button data-tab="dots">Dot Map</button><button data-tab="color">Color</button><button data-tab="free">Freehand</button></div>
+    <div class="note" id="noLayerNote">Select a layer or folder to edit its effects. Color with no layer selected adjusts the original artwork.</div>
+    <div id="tab-lines" class="fxtab"></div>
+    <div id="tab-dots" class="fxtab hide"></div>
+    <div id="tab-color" class="fxtab hide"></div>
+    <div id="tab-free" class="fxtab hide"></div>
+   </section>
+   <!-- EXPORT -->
+   <section class="sec" id="sec-export">
+    <div class="kick">03 / Finish</div><h2>Export</h2><p>Visible layers in the left panel export as separate files. Hide what you don't need; merge layers first if you want one file.</p>
+    <div class="seg" style="margin-bottom:8px"><button data-expmode="card" class="on">Single card files</button><button data-expmode="sheet">Print sheet</button></div>
+    <div class="small mut" id="expSummary">Show layers to export · 1200 DPI PNG</div>
+    <button class="pri" id="downloadBtn" style="width:100%;padding:10px;margin:8px 0">Download files</button>
+    <div class="note">Every PNG keeps the card at its exact trim size on one shared frame, so layers stay registered. With bleed, each page grows by twice the bleed. One file downloads directly; several arrive in a ZIP named after the layers.</div>
+    <div class="card"><b id="checkTitle">Output check · import artwork to begin</b><ul class="checks" id="checks"></ul><div class="small mut">Checks cover resolution, masks and output settings. Final printability needs a test on your printer and stock.</div></div>
+    <div class="grp"><div class="row"><span class="gt grow">Canvas size</span><div class="seg"><button data-units="mm" class="on small">mm</button><button data-units="in" class="small">in</button></div></div>
+     <select id="cardSizeSel" style="margin-top:6px"></select>
+     <div class="row" style="margin-top:6px"><label class="grow small">Width (<span class="uLbl">mm</span>)<input type="number" id="cardW" value="63.5" step="0.1" min="0.4" style="width:100%"></label><label class="grow small">Height (<span class="uLbl">mm</span>)<input type="number" id="cardH" value="88" step="0.1" min="0.4" style="width:100%"></label></div>
+     <div class="small mut" id="sizeInfo"></div></div>
+    <div class="grp"><div class="gt">Export bleed</div><label class="small" style="margin-top:6px">Bleed per edge (<span class="uLbl">mm</span>)<input type="number" id="expBleed" value="0" min="0" max="10" step="0.1" style="width:100%"></label><div class="small mut">Bleed adds space outside the card size. Each layer repeats its nearest edge pixels into it, without moving or resizing the card. Transparent edges stay transparent.</div></div>
+    <div class="grp"><div class="gt">File format</div><div class="small mut" style="margin:6px 0">Transparent PNG with DPI metadata. Active texture effects export as a print separation without the background artwork. Preview switches don't change files; use the layer eye icons.</div>
+     <div id="cardOnly"><label class="ctl"><div class="lab">Resolution</div><select id="expDPI"><option value="600">600 DPI</option><option value="720">720 DPI</option><option value="1200" selected>1200 DPI (default)</option><option value="1440">1440 DPI</option></select></label>
+     <label class="chk"><input type="checkbox" id="expMerged"> <span>Also include one combined file of all visible layers</span></label>
+     <label class="chk"><input type="checkbox" id="expProject"> <span>Include the editable project file in the ZIP</span></label></div>
+     <label class="chk"><input type="checkbox" id="expCrisp" checked> <span>Crisp 1-bit edges for texture separations (no anti-aliasing)</span></label></div>
+    <div class="grp hide" id="sheetBox"></div>
+    <div class="grp"><div class="gt">Defaults</div><div class="small mut" style="margin:4px 0">Size, units, bleed, resolution and print-sheet layout for new projects, saved in this browser.</div><div class="seg"><button id="saveDefaultsBtn">Save as my defaults</button><button id="loadDefaultsBtn">Reset to mine</button><button id="factoryBtn">Factory</button></div></div>
+    <div class="note" id="expStatus">0 visible layers</div>
+   </section>
+  </aside>
+ </div>
+ <div class="foot"><span>Runs entirely in your browser · no uploads</span><a href="#home">About</a><span>Not affiliated with any card publisher · for original art and custom projects only</span></div>
+</div>
+
+<!-- ================= MODALS ================= -->
+<div class="modal" id="mHelp"><div class="mbox"><div class="mhead"><div><div class="kick">Workspace reference</div><h2>Shortcuts &amp; gestures</h2></div><button data-close>Close</button></div>
+ <p class="small mut">Keys work everywhere except while typing in a field. Mask copy/paste uses the editor's own clipboard.</p>
+ <div class="kbd"><span><kbd>Space</kbd> + drag</span><span>Pan around the card</span><span>Wheel / trackpad</span><span>Zoom toward the pointer</span><span><kbd>F</kbd> · <kbd>0</kbd></span><span>Fit canvas · 100% preview</span><span><kbd>W</kbd> <kbd>M</kbd> <kbd>C</kbd> <kbd>L</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>H</kbd></span><span>Magic Wand · Rectangle · Circle · Lasso Pen · Brush · Eraser · Hand</span>
+ <span><kbd>[</kbd> <kbd>]</kbd></span><span>Smaller / larger brush</span><span><kbd>Enter</kbd> · <kbd>Esc</kbd></span><span>Finish shape · Cancel</span><span><kbd>Shift</kbd> · <kbd>Alt/Option</kbd></span><span>Add to mask · Subtract from mask</span>
+ <span><kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd></span><span>Undo</span><span><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Y</kbd></span><span>Redo</span><span><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd> · <kbd>E</kbd></span><span>Group layers · Merge masks</span>
+ <span><kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd> · <kbd>V</kbd></span><span>Copy · paste a selection mask</span><span><kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd></span><span>Select all layers</span><span><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd> · <kbd>O</kbd></span><span>Save · open project</span>
+ <span><kbd>1</kbd>–<kbd>0</kbd> (Freehand tab)</span><span>Pen, Rake, Hatch, Zigzag, Wave, Loops, Scale trail, Bead trail, Spray, Echo</span><span><kbd>?</kbd></span><span>Open this reference</span></div></div></div>
+<div class="modal" id="mBackups"><div class="mbox"><div class="mhead"><h2>Project backups</h2><button data-close>Close</button></div>
+ <div class="card"><h3>Local recovery</h3><p class="small mut">Keeps your most recent editable project in this browser so you can recover it after a crash or reload. This is not a replacement for downloaded project files.</p>
+  <label class="chk"><input type="checkbox" id="recoveryOn" checked> <span>Enable local recovery</span></label><div class="small mut" id="recoveryInfo">No recovery draft.</div>
+  <div class="row" style="margin-top:8px"><button class="pri" id="recoverBtn" disabled>Recover draft</button><button id="clearRecoveryBtn">Clear local recovery drafts</button></div></div>
+ <div class="card" style="margin-top:10px"><h3>Downloaded backups</h3><p class="small mut">Save writes a .json project with your artwork, masks, freehand strokes and every setting. Open restores it exactly.</p><div class="row"><button id="saveBtn2">Save project file</button><button id="openBtn2">Open project file</button></div></div></div></div>
+<div class="modal" id="mFeedback"><div class="mbox"><div class="mhead"><div><div class="kick">Help shape the studio</div><h2>Send feedback</h2></div><button data-close>Close</button></div>
+ <label class="ctl"><div class="lab">What is this about?</div><select id="fbType"><option>Bug report</option><option>Feature suggestion</option><option>Question / other</option></select></label>
+ <label class="ctl"><div class="lab">How much does it affect you?</div><select id="fbSev"><option>Minor / normal</option><option>Blocking my work</option></select></label>
+ <label class="ctl"><div class="lab">Short summary</div><input type="text" id="fbSum" placeholder="Example: Mask selection disappears when zooming"></label>
+ <label class="ctl"><div class="lab">Details</div><textarea id="fbDet" rows="4" placeholder="What happened? What would you like instead?"></textarea></label>
+ <label class="ctl"><div class="lab">Steps to reproduce (optional)</div><textarea id="fbSteps" rows="3" placeholder="1. Open Design → Lines; 2. ..."></textarea></label>
+ <label class="chk"><input type="checkbox" id="fbEnv" checked> <span>Include browser and viewport information</span></label>
+ <p class="small mut">Reports go through your own email app; nothing is sent from this page and no images are attached.</p>
+ <div class="row"><button class="pri" id="fbMail">Open email draft</button><button id="fbCopy">Copy full report</button></div></div></div>
+<div class="modal" id="mPatterns"><div class="mbox" style="max-width:900px"><div class="mhead"><h2>Choose a pattern</h2><button data-close>Close</button></div>
+ <input type="search" id="patSearch" placeholder="Search 33 patterns"><div id="patGroups"></div><div class="mut hide" id="patNone">No patterns match.</div></div></div>
+<div id="toasts"></div><div class="busy" id="busy"><div id="busyText">Working…</div></div>
+<input type="file" id="fArt" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="fLayers" accept="image/png,image/jpeg,image/webp" multiple hidden>
+<input type="file" id="fProject" accept=".json,application/json" hidden>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
