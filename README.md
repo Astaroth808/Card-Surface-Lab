@@ -4,7 +4,7 @@ A free, browser-based texture studio for trading-card style artwork. Build edita
 
 Everything runs in the browser. Artwork is never uploaded, and there is no account, watermark or paid export.
 
-**Live site:** _added after the first Vercel deployment_
+**Live site:** https://card-surface-lab.vercel.app
 
 ## Features
 
