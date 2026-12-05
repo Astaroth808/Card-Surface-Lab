@@ -28,6 +28,10 @@ Everything runs in the browser. Artwork is never uploaded, and there is no accou
 - Print sheets: Letter, Legal, Tabloid, A4, A3 or custom pages; auto-fit grid; margin, corner or full cut guides; Silhouette-style registration marks; PDF, per-layer PNG sheets and an SVG cut template
 - Card-size presets with mm/in units, saved defaults, and an editable project file (`.cardlab.json`) with optional local crash recovery
 
+**Look and feel**
+- Interactive holo card effects showcase on the landing page
+- Five themes: System, Light, Dark, Pixel art and Future Tokyo, remembered per browser
+
 ## Use it
 
 Open `index.html` in any modern browser, or visit the live site. No install or build step is needed to use it.

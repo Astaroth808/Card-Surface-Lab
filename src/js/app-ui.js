@@ -311,16 +311,29 @@ async function importLayers(files) {
   if (added) { commit('import layers'); toast(`Imported ${added} layer${added > 1 ? 's' : ''}.`); }
 }
 
+/* ---------- themes ---------- */
+const THEMES = [['system', 'Theme: System'], ['light', 'Theme: Light'], ['dark', 'Theme: Dark'], ['pixel', 'Theme: Pixel art'], ['tokyo', 'Theme: Future Tokyo']];
+const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme(pref) {
+  if (!THEMES.some(t => t[0] === pref)) pref = 'system';
+  const resolved = pref === 'system' ? (darkMQ && darkMQ.matches ? 'dark' : 'light') : pref;
+  document.body.dataset.theme = resolved; document.body.dataset.themePref = pref; $$('.themesel').forEach(s => s.value = pref);
+  checker = null; scheduleRender(); drawOverlay();
+}
+function initThemes() {
+  $$('.themesel').forEach(sel => { sel.innerHTML = ''; for (const [v, t] of THEMES) sel.appendChild(el('option', { value: v }, t)); sel.onchange = () => { try { localStorage.setItem('csl-theme', sel.value); } catch (e) { } applyTheme(sel.value); }; });
+  let pref = null; try { pref = localStorage.getItem('csl-theme'); } catch (e) { }
+  applyTheme(pref || 'system');
+  if (darkMQ) { const f = () => { if (document.body.dataset.themePref === 'system') applyTheme('system'); }; if (darkMQ.addEventListener) darkMQ.addEventListener('change', f); else if (darkMQ.addListener) darkMQ.addListener(f); }
+}
+
 /* ---------- wiring ---------- */
 function wire() {
   // routing
   const route = () => { const st = location.hash === '#studio'; $('#home').classList.toggle('act', !st); $('#studio').classList.toggle('act', st); if (st) { setTimeout(() => { if (S.src) fitView(); drawOverlay(); }, 30); } };
   window.addEventListener('hashchange', route); $$('[data-go]').forEach(b => b.onclick = () => { location.hash = '#studio'; }); route();
   // theme
-  const th = (() => { try { return localStorage.getItem('csl-theme'); } catch (e) { return null; } })(); const rootTh = document.documentElement.dataset.theme;
-  document.body.dataset.theme = th || rootTh || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  $('#themeBtn2').onclick = () => $('#themeBtn').click();
-  $('#themeBtn').onclick = () => { const t = document.body.dataset.theme === 'dark' ? 'light' : 'dark'; document.body.dataset.theme = t; try { localStorage.setItem('csl-theme', t); } catch (e) { } };
+  initThemes();
   // steps & tabs
   $$('#steps button').forEach(b => b.onclick = () => setStep(b.dataset.step)); $$('#fxTabs button').forEach(b => b.onclick = () => setFxTab(b.dataset.tab));
   $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
